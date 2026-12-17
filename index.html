@@ -312,8 +312,8 @@
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      const assemble = Math.min(t / 3.5, 1);
-      const easedAssemble = 1 - Math.pow(1 - assemble, 3);
+      const assemble = Math.min(t / 25.0, 1);
+      const easedAssemble = 1 - Math.pow(1 - assemble, 2.2);
 
       countEl.textContent = Math.floor(easedAssemble * TARGET_COUNT).toLocaleString();
       langsEl.textContent = `${Math.floor(easedAssemble * PHRASES.length)} languages`;
@@ -323,17 +323,17 @@
         pos[i] = pStart[i] + (pTarget[i] - pStart[i]) * easedAssemble;
       }
       pGeo.attributes.position.needsUpdate = true;
-      pMat.opacity = Math.max(0, 0.9 - Math.max(0, t - 2.5) * 0.45);
+      pMat.opacity = Math.max(0, 0.9 - Math.max(0, t - 20.0) * 0.2);
 
-      const bloom = Math.min(Math.max((t - 1.2) / 4.0, 0), 1);
-      const easedBloom = 1 - Math.pow(1 - bloom, 3);
+      const bloom = Math.min(Math.max((t - 6.0) / 24.0, 0), 1);
+      const easedBloom = 1 - Math.pow(1 - bloom, 2.2);
 
       petals.forEach(p => {
         const breathe = Math.sin(t * 0.9 + p.phase) * 0.025;
         p.mesh.rotation.x = p.startX + (p.openX - p.startX) * easedBloom + breathe;
       });
 
-      flowerGroup.rotation.y = t * 0.12;
+      flowerGroup.rotation.y = t * 0.08;
       controls.update();
       renderer.render(scene, camera);
     }
