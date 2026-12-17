@@ -12,25 +12,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #fff;
     }
-    #hud {
-      position: fixed;
-      top: 22px;
-      left: 24px;
-      pointer-events: none;
-      z-index: 10;
-    }
-    #count {
-      font-size: 2.1rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-      text-shadow: 0 2px 16px rgba(255, 80, 140, 0.4);
-    }
-    .sub {
-      font-size: 0.88rem;
-      color: rgba(255, 225, 236, 0.78);
-      margin-top: 2px;
-    }
     #hint {
       position: fixed;
       bottom: 18px;
@@ -52,11 +33,6 @@
   </script>
 </head>
 <body>
-  <div id="hud">
-    <div id="count">0</div>
-    <div class="sub">times "I love you"</div>
-    <div class="sub" id="langs">0 languages</div>
-  </div>
   <div id="hint">Drag to rotate · Pinch/scroll to zoom into the petals</div>
 
   <script type="module">
@@ -426,9 +402,7 @@
 
     // Animation loop — starts empty, sentences build the rose over 30s
     const clock = new THREE.Clock();
-    const countEl = document.getElementById('count');
-    const langsEl = document.getElementById('langs');
-
+    
     function animate() {
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
@@ -437,9 +411,7 @@
       const assemble = Math.min(t / 26.0, 1);
       const easedAssemble = 1 - Math.pow(1 - assemble, 2.0);
 
-      countEl.textContent = Math.floor(easedAssemble * TARGET_COUNT).toLocaleString();
-      langsEl.textContent = `${Math.floor(easedAssemble * PHRASES.length)} languages`;
-
+      
       floatingPhrases.forEach(item => {
         const localP = Math.min(Math.max((assemble - item.delay) / (1 - item.delay), 0), 1);
         const eased = 1 - Math.pow(1 - localP, 2.6);
