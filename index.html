@@ -130,15 +130,12 @@
 
     // Rich rose lighting
     scene.add(new THREE.AmbientLight(0xffe0eb, 0.65));
-
     const keyLight = new THREE.DirectionalLight(0xffd0e0, 1.8);
     keyLight.position.set(6, 10, 8);
     scene.add(keyLight);
-
     const rimLight = new THREE.DirectionalLight(0xff4f8b, 1.0);
     rimLight.position.set(-6, 5, -7);
     scene.add(rimLight);
-
     const leafLight = new THREE.DirectionalLight(0x7dffaa, 0.6);
     leafLight.position.set(-4, -3, 5);
     scene.add(leafLight);
@@ -195,7 +192,7 @@
       13
     );
 
-    // Classic rose petal shape: narrow base, broad heart-like top, cupped & curled back tip
+    // Classic rose petal geometry
     function createRosePetalGeometry(width, length, cup, curlBack) {
       const geo = new THREE.PlaneGeometry(width, length, 24, 24);
       geo.translate(0, length / 2, 0);
@@ -204,18 +201,14 @@
       for (let i = 0; i < pos.count; i++) {
         let x = pos.getX(i);
         const y = pos.getY(i);
-        const t = y / length; // 0 = base, 1 = tip
-        const u = x / (width / 2); // -1 to 1
+        const t = y / length;
+        const u = x / (width / 2);
 
-        // Broad rounded rose petal silhouette
         const taper = Math.sin(Math.pow(t, 0.52) * Math.PI * 0.96);
         x = u * (width / 2) * (0.18 + 0.95 * taper);
 
-        // Deep bowl cup across the middle
         const cupCurve = -(u * u) * cup * (1 - 0.35 * Math.pow(t, 2));
-        // Classic outward rose lip curl at the top edge
         const lipCurl = Math.pow(Math.max(0, t - 0.45) / 0.55, 2.2) * curlBack;
-        // Slight vertical curve inward
         const arch = -Math.sin(t * Math.PI) * (cup * 0.35);
 
         pos.setXYZ(i, x, y, cupCurve + lipCurl + arch);
@@ -225,7 +218,7 @@
       return geo;
     }
 
-    // Pointed leaf / sepal shape
+    // Pointed leaf / sepal geometry
     function createLeafGeometry(width, length, bend, serrate = 0.04) {
       const geo = new THREE.PlaneGeometry(width, length, 14, 20);
       geo.translate(0, length / 2, 0);
@@ -241,7 +234,6 @@
         const edgeJagged = Math.abs(u) > 0.75 ? Math.sin(t * 26) * serrate * shape : 0;
         const x = u * (width / 2) * (shape + edgeJagged);
 
-        // V-fold down the center vein + graceful droop
         const vein = Math.abs(u) * 0.14 * shape;
         const droop = Math.pow(t, 1.8) * bend;
 
@@ -266,13 +258,13 @@
       map: greenTex, roughness: 0.72, metalness: 0.05, side: THREE.DoubleSide
     });
 
-    // Rose head using golden-angle Fibonacci spiral (looks way more natural than rings)
+    // Rose head using golden-angle Fibonacci spiral (starts completely hidden at scale 0)
     const petals = [];
     const totalPetals = 42;
-    const goldenAngle = 2.399963229728653; // ~137.5°
+    const goldenAngle = 2.399963229728653;
 
     for (let i = 0; i < totalPetals; i++) {
-      const f = i / (totalPetals - 1); // 0 = tight center, 1 = outer petals
+      const f = i / (totalPetals - 1);
       const width = 0.75 + f * 1.65;
       const length = 1.05 + f * 1.55;
       const cup = 0.58 - f * 0.25;
@@ -289,24 +281,34 @@
       const yOffset = (1 - f) * 0.25 - f * 0.22;
       mesh.position.set(0, yOffset, radius);
 
-      // Starts tightly folded as a bud, blooms outward
       const startX = 0.06 + f * 0.22;
       const openX = 0.14 + Math.pow(f, 1.15) * 1.18;
       mesh.rotation.x = startX;
+      mesh.scale.setScalar(0.0001); // invisible at t = 0
 
       pivot.add(mesh);
       flowerGroup.add(pivot);
-      petals.push({ mesh, startX, openX, delay: f * 0.35, phase: i * 0.4 });
+      // Inner petals appear first as the sentences arrive, outer petals grow after
+      petals.push({
+        mesh,
+        startX,
+        openX,
+        appearAt: 3.5 + f * 16.0, // staggered between 3.5s and 19.5s
+        phase: i * 0.4
+      });
     }
 
-    // Calyx base (green cup under the rose head)
+    // Green parts group (stem, calyx, sepals, leaves) — also built from scratch!
+    const stemGroup = new THREE.Group();
+    stemGroup.scale.setScalar(0.0001);
+    flowerGroup.add(stemGroup);
+
     const calyxGeo = new THREE.SphereGeometry(0.46, 20, 14);
     calyxGeo.scale(1, 0.8, 1);
     const calyx = new THREE.Mesh(calyxGeo, greenMat);
     calyx.position.y = -0.35;
-    flowerGroup.add(calyx);
+    stemGroup.add(calyx);
 
-    // 5 Green Sepals hugging the underside of the outer petals
     const sepalGeo = createLeafGeometry(0.55, 1.65, 0.55, 0.0);
     for (let i = 0; i < 5; i++) {
       const pivot = new THREE.Group();
@@ -315,10 +317,9 @@
       sepal.position.set(0, -0.3, 0.34);
       sepal.rotation.x = 1.65;
       pivot.add(sepal);
-      flowerGroup.add(pivot);
+      stemGroup.add(pivot);
     }
 
-    // Slightly curved stem
     const stemCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, -0.5, 0),
       new THREE.Vector3(0.08, -2.0, 0.05),
@@ -327,29 +328,27 @@
     ]);
     const stemGeo = new THREE.TubeGeometry(stemCurve, 24, 0.13, 12, false);
     const stem = new THREE.Mesh(stemGeo, greenMat);
-    flowerGroup.add(stem);
+    stemGroup.add(stem);
 
-    // Rose leaves branching off the stem (two opposite pairs)
-    function addLeafBranch(yPos, sideAngle, scale = 1) {
+    const leafBranches = [];
+    function addLeafBranch(yPos, sideAngle, scale = 1, appearAt = 12) {
       const branch = new THREE.Group();
       branch.position.set(0, yPos, 0);
       branch.rotation.y = sideAngle;
+      branch.scale.setScalar(0.0001);
 
-      // Tiny petiole twig
       const twigGeo = new THREE.CylinderGeometry(0.025, 0.035, 0.9 * scale, 8);
       twigGeo.rotateZ(-Math.PI / 2.6);
       const twig = new THREE.Mesh(twigGeo, greenMat);
       twig.position.set(0.42 * scale, 0.12 * scale, 0);
       branch.add(twig);
 
-      // Main terminal leaflet
       const mainLeaf = new THREE.Mesh(createLeafGeometry(1.15 * scale, 1.9 * scale, 0.45 * scale, 0.07), greenMat);
       mainLeaf.position.set(0.8 * scale, 0.28 * scale, 0);
       mainLeaf.rotation.z = -1.15;
       mainLeaf.rotation.x = 0.22;
       branch.add(mainLeaf);
 
-      // Two smaller side leaflets
       const sideGeo = createLeafGeometry(0.75 * scale, 1.25 * scale, 0.28 * scale, 0.06);
       const leftLeaf = new THREE.Mesh(sideGeo, greenMat);
       leftLeaf.position.set(0.55 * scale, 0.2 * scale, 0.18 * scale);
@@ -361,37 +360,38 @@
       rightLeaf.rotation.set(-0.85, -0.25, -0.95);
       branch.add(rightLeaf);
 
-      flowerGroup.add(branch);
+      stemGroup.add(branch);
+      leafBranches.push({ branch, appearAt });
     }
 
-    addLeafBranch(-2.2, 0.2, 1.0);
-    addLeafBranch(-3.3, Math.PI + 0.5, 1.15);
-    addLeafBranch(-4.3, -1.2, 0.9);
+    addLeafBranch(-2.2, 0.2, 1.0, 10.0);
+    addLeafBranch(-3.3, Math.PI + 0.5, 1.15, 13.0);
+    addLeafBranch(-4.3, -1.2, 0.9, 16.0);
 
-    // Floating REAL text phrases ("I love you" in multiple languages) flying in
+    // Small, delicate floating "I love you" sentences flying in
     function createTextSprite(text, color) {
       const canvas = document.createElement('canvas');
       canvas.width = 256;
-      canvas.height = 64;
+      canvas.height = 48;
       const ctx = canvas.getContext('2d');
-      ctx.font = '700 28px sans-serif';
+      ctx.font = '600 18px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = color;
-      ctx.shadowColor = 'rgba(255, 80, 145, 0.85)';
-      ctx.shadowBlur = 10;
-      ctx.fillText(text, 128, 32);
+      ctx.shadowColor = 'rgba(255, 80, 145, 0.75)';
+      ctx.shadowBlur = 6;
+      ctx.fillText(text, 128, 24);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
       const sprite = new THREE.Sprite(mat);
-      sprite.scale.set(1.5, 0.38, 1);
+      sprite.scale.set(0.72, 0.135, 1); // much smaller & sleeker
       return sprite;
     }
 
     const floatingPhrases = [];
-    const spriteCount = 110;
+    const spriteCount = 180;
     const spriteColors = ['#ffd6e6', '#ff85b3', '#ffffff', '#ff5c96', '#b8ffd0'];
 
     for (let i = 0; i < spriteCount; i++) {
@@ -399,18 +399,18 @@
       const color = spriteColors[i % spriteColors.length];
       const sprite = createTextSprite(phrase, color);
 
-      const spread = 13 + Math.random() * 5;
+      const spread = 12 + Math.random() * 6;
       const startPos = new THREE.Vector3(
         (Math.random() - 0.5) * spread,
-        (Math.random() - 0.5) * spread * 0.8 + 1.0,
+        (Math.random() - 0.5) * spread * 0.8 + 0.8,
         (Math.random() - 0.5) * spread
       );
 
-      const r = Math.random() * 2.0;
+      const r = Math.random() * 1.6;
       const theta = Math.random() * Math.PI * 2;
       const targetPos = new THREE.Vector3(
         Math.cos(theta) * r,
-        0.5 + Math.random() * 1.4,
+        0.2 + Math.random() * 1.4,
         Math.sin(theta) * r
       );
 
@@ -420,12 +420,11 @@
         sprite,
         startPos,
         targetPos,
-        delay: Math.random() * 0.25,
-        speedOffset: 0.75 + Math.random() * 0.5
+        delay: Math.random() * 0.45
       });
     }
 
-    // Animation loop — slow 30-second assembly & bloom
+    // Animation loop — starts empty, sentences build the rose over 30s
     const clock = new THREE.Clock();
     const countEl = document.getElementById('count');
     const langsEl = document.getElementById('langs');
@@ -434,9 +433,9 @@
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      // 0s -> 24s: floating "I love you" sentences converge & counter ticks up
-      const assemble = Math.min(t / 24.0, 1);
-      const easedAssemble = 1 - Math.pow(1 - assemble, 2.2);
+      // 0s -> 26s: small sentences fly in continuously & counter ticks up
+      const assemble = Math.min(t / 26.0, 1);
+      const easedAssemble = 1 - Math.pow(1 - assemble, 2.0);
 
       countEl.textContent = Math.floor(easedAssemble * TARGET_COUNT).toLocaleString();
       langsEl.textContent = `${Math.floor(easedAssemble * PHRASES.length)} languages`;
@@ -446,19 +445,33 @@
         const eased = 1 - Math.pow(1 - localP, 2.6);
         item.sprite.position.lerpVectors(item.startPos, item.targetPos, eased);
 
-        // Gently shrink & fade out as they merge into the rose petals
-        const s = 1 - eased * 0.55;
-        item.sprite.scale.set(1.5 * s, 0.38 * s, 1);
+        const s = 1 - eased * 0.65;
+        item.sprite.scale.set(0.72 * s, 0.135 * s, 1);
         item.sprite.material.opacity = Math.max(0, 1 - Math.pow(localP, 2.2));
       });
 
-      // 5s -> 30s: rose petals slowly unfurl from tight bud into full bloom
-      const bloom = Math.min(Math.max((t - 5.0) / 25.0, 0), 1);
+      // 2.5s -> 10s: stem & calyx grow in from nothing
+      const stemGrow = Math.min(Math.max((t - 2.5) / 7.5, 0), 1);
+      const easedStem = 1 - Math.pow(1 - stemGrow, 2.4);
+      stemGroup.scale.setScalar(Math.max(0.0001, easedStem));
+
+      // Leaf branches sprout after the stem forms
+      leafBranches.forEach(lb => {
+        const g = Math.min(Math.max((t - lb.appearAt) / 4.0, 0), 1);
+        const easedG = 1 - Math.pow(1 - g, 2.5);
+        lb.branch.scale.setScalar(Math.max(0.0001, easedG));
+      });
+
+      // Petals materialize one by one (from center bud outward) and slowly unfurl
       petals.forEach(p => {
-        const localBloom = Math.min(Math.max((bloom - p.delay * 0.35) / (1 - p.delay * 0.35), 0), 1);
-        const easedBloom = 1 - Math.pow(1 - localBloom, 2.2);
+        const grow = Math.min(Math.max((t - p.appearAt) / 3.8, 0), 1);
+        const easedGrow = 1 - Math.pow(1 - grow, 2.5);
+        p.mesh.scale.setScalar(Math.max(0.0001, easedGrow));
+
+        const open = Math.min(Math.max((t - (p.appearAt + 1.2)) / 9.0, 0), 1);
+        const easedOpen = 1 - Math.pow(1 - open, 2.2);
         const breathe = Math.sin(t * 0.8 + p.phase) * 0.02;
-        p.mesh.rotation.x = p.startX + (p.openX - p.startX) * easedBloom + breathe;
+        p.mesh.rotation.x = p.startX + (p.openX - p.startX) * easedOpen + breathe;
       });
 
       flowerGroup.rotation.y = t * 0.09;
