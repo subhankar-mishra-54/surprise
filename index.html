@@ -3,40 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>22,000x I Love You — 120 Languages Carnation</title>
+  <title>22,000x I Love You — 3D Rose</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: #0a0608;
+      background: radial-gradient(circle at 50% 45%, #1d0911 0%, #090407 70%);
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #fff;
     }
     #hud {
       position: fixed;
-      top: 24px;
-      left: 28px;
+      top: 22px;
+      left: 24px;
       pointer-events: none;
       z-index: 10;
     }
     #count {
-      font-size: 2.2rem;
+      font-size: 2.1rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 16px rgba(255, 80, 140, 0.4);
     }
     .sub {
-      font-size: 0.9rem;
-      color: rgba(255, 255, 255, 0.72);
+      font-size: 0.88rem;
+      color: rgba(255, 225, 236, 0.78);
       margin-top: 2px;
     }
     #hint {
       position: fixed;
-      bottom: 20px;
+      bottom: 18px;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 0.8rem;
-      color: rgba(255, 255, 255, 0.45);
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.48);
       pointer-events: none;
       white-space: nowrap;
     }
@@ -56,7 +57,7 @@
     <div class="sub">times "I love you"</div>
     <div class="sub" id="langs">0 languages</div>
   </div>
-  <div id="hint">Drag to rotate · Scroll/pinch to zoom in and read the petals</div>
+  <div id="hint">Drag to rotate · Pinch/scroll to zoom into the petals</div>
 
   <script type="module">
     import * as THREE from 'three';
@@ -109,35 +110,41 @@
 
     // Scene setup
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0a0608');
-    scene.fog = new THREE.FogExp2('#0a0608', 0.042);
+    scene.fog = new THREE.FogExp2('#0d0509', 0.032);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 4.8, 10.5);
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 4.6, 11.2);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     document.body.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.minDistance = 1.4;
     controls.maxDistance = 20;
-    controls.target.set(0, 0.7, 0);
+    controls.target.set(0, 0.4, 0);
 
-    // Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.78);
-    scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xffc2dc, 1.35);
-    keyLight.position.set(5, 10, 7);
+    // Rich rose lighting
+    scene.add(new THREE.AmbientLight(0xffe0eb, 0.65));
+
+    const keyLight = new THREE.DirectionalLight(0xffd0e0, 1.8);
+    keyLight.position.set(6, 10, 8);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x88ffaa, 0.45);
-    rimLight.position.set(-5, -2, -5);
+
+    const rimLight = new THREE.DirectionalLight(0xff4f8b, 1.0);
+    rimLight.position.set(-6, 5, -7);
     scene.add(rimLight);
 
-    // Dense canvas text texture
-    function createTextTexture(baseColor, textColors) {
+    const leafLight = new THREE.DirectionalLight(0x7dffaa, 0.6);
+    leafLight.position.set(-4, -3, 5);
+    scene.add(leafLight);
+
+    // Dense canvas text texture for petals & leaves
+    function createTextTexture(baseColors, textColors, fontSizeBase = 12) {
       const size = 1024;
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -145,25 +152,24 @@
       const ctx = canvas.getContext('2d');
 
       const grad = ctx.createLinearGradient(0, 0, 0, size);
-      grad.addColorStop(0, baseColor[0]);
-      grad.addColorStop(0.55, baseColor[1]);
-      grad.addColorStop(1, baseColor[2]);
+      grad.addColorStop(0, baseColors[0]);
+      grad.addColorStop(0.5, baseColors[1]);
+      grad.addColorStop(1, baseColors[2]);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
 
       ctx.textBaseline = 'top';
       let y = 0;
       let i = Math.floor(Math.random() * PHRASES.length);
-
       while (y < size) {
-        const fontSize = 11 + Math.floor(Math.random() * 5);
+        const fontSize = fontSizeBase + Math.floor(Math.random() * 4);
         ctx.font = `600 ${fontSize}px sans-serif`;
-        let x = -Math.random() * 40;
+        let x = -Math.random() * 50;
         while (x < size) {
           const phrase = PHRASES[i % PHRASES.length][1];
           ctx.fillStyle = textColors[i % textColors.length];
           ctx.fillText(phrase, x, y);
-          x += ctx.measureText(phrase).width + 10;
+          x += ctx.measureText(phrase).width + 11;
           i++;
         }
         y += fontSize + 3;
@@ -175,38 +181,71 @@
       return tex;
     }
 
-    const petalTexture = createTextTexture(
-      ['#f08ab5', '#b0346b', '#30081b'],
-      ['rgba(255,255,255,0.94)', 'rgba(255,214,232,0.86)', 'rgba(255,165,205,0.8)']
+    const innerPetalTex = createTextTexture(
+      ['#ff6b9d', '#b80f4a', '#4a041d'],
+      ['rgba(255,235,244,0.92)', 'rgba(255,190,215,0.85)']
     );
-    const stemTexture = createTextTexture(
-      ['#3b7a4a', '#1f4a2b', '#0d2113'],
-      ['rgba(190,255,200,0.82)', 'rgba(130,220,150,0.75)']
+    const outerPetalTex = createTextTexture(
+      ['#e02868', '#8c0834', '#2d0210'],
+      ['rgba(255,220,235,0.9)', 'rgba(255,165,200,0.82)']
+    );
+    const greenTex = createTextTexture(
+      ['#4ea15c', '#1e522a', '#0c2612'],
+      ['rgba(205,255,212,0.85)', 'rgba(135,225,150,0.75)'],
+      13
     );
 
-    // Fluffier, ruffled carnation petal geometry
-    function createPetalGeometry(width, length, cup, curl, ruffleAmp) {
-      const geo = new THREE.PlaneGeometry(width, length, 22, 20);
+    // Classic rose petal shape: narrow base, broad heart-like top, cupped & curled back tip
+    function createRosePetalGeometry(width, length, cup, curlBack) {
+      const geo = new THREE.PlaneGeometry(width, length, 24, 24);
       geo.translate(0, length / 2, 0);
       const pos = geo.attributes.position;
 
       for (let i = 0; i < pos.count; i++) {
         let x = pos.getX(i);
-        let y = pos.getY(i);
+        const y = pos.getY(i);
+        const t = y / length; // 0 = base, 1 = tip
+        const u = x / (width / 2); // -1 to 1
+
+        // Broad rounded rose petal silhouette
+        const taper = Math.sin(Math.pow(t, 0.52) * Math.PI * 0.96);
+        x = u * (width / 2) * (0.18 + 0.95 * taper);
+
+        // Deep bowl cup across the middle
+        const cupCurve = -(u * u) * cup * (1 - 0.35 * Math.pow(t, 2));
+        // Classic outward rose lip curl at the top edge
+        const lipCurl = Math.pow(Math.max(0, t - 0.45) / 0.55, 2.2) * curlBack;
+        // Slight vertical curve inward
+        const arch = -Math.sin(t * Math.PI) * (cup * 0.35);
+
+        pos.setXYZ(i, x, y, cupCurve + lipCurl + arch);
+      }
+
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Pointed leaf / sepal shape
+    function createLeafGeometry(width, length, bend, serrate = 0.04) {
+      const geo = new THREE.PlaneGeometry(width, length, 14, 20);
+      geo.translate(0, length / 2, 0);
+      const pos = geo.attributes.position;
+
+      for (let i = 0; i < pos.count; i++) {
+        const x0 = pos.getX(i);
+        const y = pos.getY(i);
         const t = y / length;
+        const u = x0 / (width / 2);
 
-        // Fan out wide toward the tip like a carnation petal
-        const widthFactor = Math.sin(Math.pow(t, 0.55) * Math.PI * 0.92);
-        x *= 0.2 + 1.05 * widthFactor;
+        const shape = Math.sin(Math.pow(t, 0.72) * Math.PI);
+        const edgeJagged = Math.abs(u) > 0.75 ? Math.sin(t * 26) * serrate * shape : 0;
+        const x = u * (width / 2) * (shape + edgeJagged);
 
-        // Tight, multi-wave ruffle strongest along the top edge
-        const edge = Math.pow(t, 1.4);
-        const ruffle =
-          (Math.sin(x * 11.5 + t * 5.0) * 0.7 +
-           Math.cos(x * 19.0 - t * 3.0) * 0.3) * ruffleAmp * edge;
+        // V-fold down the center vein + graceful droop
+        const vein = Math.abs(u) * 0.14 * shape;
+        const droop = Math.pow(t, 1.8) * bend;
 
-        const z = -Math.pow(x, 2) * cup + Math.pow(t, 2.0) * curl + ruffle;
-        pos.setXYZ(i, x, y, z);
+        pos.setXYZ(i, x, y, vein + droop);
       }
 
       geo.computeVertexNormals();
@@ -214,96 +253,179 @@
     }
 
     const flowerGroup = new THREE.Group();
-    flowerGroup.position.y = 0.2;
+    flowerGroup.position.y = 0.8;
     scene.add(flowerGroup);
 
-    const petalMat = new THREE.MeshStandardMaterial({
-      map: petalTexture,
-      roughness: 0.62,
-      metalness: 0.05,
-      side: THREE.DoubleSide
+    const innerMat = new THREE.MeshStandardMaterial({
+      map: innerPetalTex, roughness: 0.58, metalness: 0.04, side: THREE.DoubleSide
+    });
+    const outerMat = new THREE.MeshStandardMaterial({
+      map: outerPetalTex, roughness: 0.62, metalness: 0.05, side: THREE.DoubleSide
+    });
+    const greenMat = new THREE.MeshStandardMaterial({
+      map: greenTex, roughness: 0.72, metalness: 0.05, side: THREE.DoubleSide
     });
 
-    // 6 dense concentric rings (2 extra tight inner rings for carnation fluff)
+    // Rose head using golden-angle Fibonacci spiral (looks way more natural than rings)
     const petals = [];
-    const rings = [
-      { count: 6,  radius: 0.08, width: 0.85, length: 1.35, startX: 0.08, openX: 0.20, cup: 0.65, curl: 0.08, ruffle: 0.24 },
-      { count: 9,  radius: 0.18, width: 1.05, length: 1.65, startX: 0.14, openX: 0.38, cup: 0.52, curl: 0.14, ruffle: 0.22 },
-      { count: 12, radius: 0.30, width: 1.25, length: 1.95, startX: 0.20, openX: 0.58, cup: 0.42, curl: 0.22, ruffle: 0.19 },
-      { count: 16, radius: 0.45, width: 1.50, length: 2.30, startX: 0.26, openX: 0.82, cup: 0.34, curl: 0.30, ruffle: 0.17 },
-      { count: 20, radius: 0.60, width: 1.72, length: 2.65, startX: 0.32, openX: 1.08, cup: 0.26, curl: 0.38, ruffle: 0.15 },
-      { count: 24, radius: 0.74, width: 1.90, length: 2.95, startX: 0.38, openX: 1.32, cup: 0.20, curl: 0.46, ruffle: 0.14 },
-    ];
+    const totalPetals = 42;
+    const goldenAngle = 2.399963229728653; // ~137.5°
 
-    rings.forEach((r, ringIdx) => {
-      const geo = createPetalGeometry(r.width, r.length, r.cup, r.curl, r.ruffle);
-      for (let i = 0; i < r.count; i++) {
-        const angle = (i / r.count) * Math.PI * 2 + ringIdx * 0.55;
-        const pivot = new THREE.Group();
-        pivot.rotation.y = angle;
+    for (let i = 0; i < totalPetals; i++) {
+      const f = i / (totalPetals - 1); // 0 = tight center, 1 = outer petals
+      const width = 0.75 + f * 1.65;
+      const length = 1.05 + f * 1.55;
+      const cup = 0.58 - f * 0.25;
+      const curlBack = 0.22 + f * 0.68;
 
-        const mesh = new THREE.Mesh(geo, petalMat);
-        mesh.position.set(0, -ringIdx * 0.055, r.radius);
-        mesh.rotation.x = r.startX;
+      const geo = createRosePetalGeometry(width, length, cup, curlBack);
+      const pivot = new THREE.Group();
+      pivot.rotation.y = i * goldenAngle;
 
-        pivot.add(mesh);
-        flowerGroup.add(pivot);
-        petals.push({
-          mesh,
-          startX: r.startX,
-          openX: r.openX + (Math.random() - 0.5) * 0.14,
-          phase: Math.random() * Math.PI * 2
-        });
-      }
-    });
+      const mat = f < 0.42 ? innerMat : outerMat;
+      const mesh = new THREE.Mesh(geo, mat);
 
-    // Stem
-    const stemMat = new THREE.MeshStandardMaterial({
-      map: stemTexture,
-      roughness: 0.8,
-      side: THREE.DoubleSide
-    });
-    const stemGeo = new THREE.CylinderGeometry(0.16, 0.22, 6, 16, 1);
-    const stem = new THREE.Mesh(stemGeo, stemMat);
-    stem.position.y = -3.1;
-    flowerGroup.add(stem);
+      const radius = 0.06 + Math.pow(f, 1.35) * 0.72;
+      const yOffset = (1 - f) * 0.25 - f * 0.22;
+      mesh.position.set(0, yOffset, radius);
 
-    // Floating assembly particles
-    const particleCount = 1200;
-    const pGeo = new THREE.BufferGeometry();
-    const pStart = new Float32Array(particleCount * 3);
-    const pTarget = new Float32Array(particleCount * 3);
-    const pCurr = new Float32Array(particleCount * 3);
+      // Starts tightly folded as a bud, blooms outward
+      const startX = 0.06 + f * 0.22;
+      const openX = 0.14 + Math.pow(f, 1.15) * 1.18;
+      mesh.rotation.x = startX;
 
-    for (let i = 0; i < particleCount; i++) {
-      const i3 = i * 3;
-      const spread = 14;
-      pStart[i3]     = (Math.random() - 0.5) * spread;
-      pStart[i3 + 1] = (Math.random() - 0.5) * spread;
-      pStart[i3 + 2] = (Math.random() - 0.5) * spread;
-
-      const rad = Math.random() * 2.8;
-      const ang = Math.random() * Math.PI * 2;
-      pTarget[i3]     = Math.cos(ang) * rad;
-      pTarget[i3 + 1] = Math.random() * 2.2;
-      pTarget[i3 + 2] = Math.sin(ang) * rad;
-
-      pCurr[i3] = pStart[i3];
-      pCurr[i3 + 1] = pStart[i3 + 1];
-      pCurr[i3 + 2] = pStart[i3 + 2];
+      pivot.add(mesh);
+      flowerGroup.add(pivot);
+      petals.push({ mesh, startX, openX, delay: f * 0.35, phase: i * 0.4 });
     }
 
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pCurr, 3));
-    const pMat = new THREE.PointsMaterial({
-      color: 0xff8dc0,
-      size: 0.08,
-      transparent: true,
-      opacity: 0.85
-    });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
+    // Calyx base (green cup under the rose head)
+    const calyxGeo = new THREE.SphereGeometry(0.46, 20, 14);
+    calyxGeo.scale(1, 0.8, 1);
+    const calyx = new THREE.Mesh(calyxGeo, greenMat);
+    calyx.position.y = -0.35;
+    flowerGroup.add(calyx);
 
-    // Animation loop
+    // 5 Green Sepals hugging the underside of the outer petals
+    const sepalGeo = createLeafGeometry(0.55, 1.65, 0.55, 0.0);
+    for (let i = 0; i < 5; i++) {
+      const pivot = new THREE.Group();
+      pivot.rotation.y = (i / 5) * Math.PI * 2 + 0.3;
+      const sepal = new THREE.Mesh(sepalGeo, greenMat);
+      sepal.position.set(0, -0.3, 0.34);
+      sepal.rotation.x = 1.65;
+      pivot.add(sepal);
+      flowerGroup.add(pivot);
+    }
+
+    // Slightly curved stem
+    const stemCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, -0.5, 0),
+      new THREE.Vector3(0.08, -2.0, 0.05),
+      new THREE.Vector3(-0.08, -3.8, -0.05),
+      new THREE.Vector3(0.04, -5.6, 0)
+    ]);
+    const stemGeo = new THREE.TubeGeometry(stemCurve, 24, 0.13, 12, false);
+    const stem = new THREE.Mesh(stemGeo, greenMat);
+    flowerGroup.add(stem);
+
+    // Rose leaves branching off the stem (two opposite pairs)
+    function addLeafBranch(yPos, sideAngle, scale = 1) {
+      const branch = new THREE.Group();
+      branch.position.set(0, yPos, 0);
+      branch.rotation.y = sideAngle;
+
+      // Tiny petiole twig
+      const twigGeo = new THREE.CylinderGeometry(0.025, 0.035, 0.9 * scale, 8);
+      twigGeo.rotateZ(-Math.PI / 2.6);
+      const twig = new THREE.Mesh(twigGeo, greenMat);
+      twig.position.set(0.42 * scale, 0.12 * scale, 0);
+      branch.add(twig);
+
+      // Main terminal leaflet
+      const mainLeaf = new THREE.Mesh(createLeafGeometry(1.15 * scale, 1.9 * scale, 0.45 * scale, 0.07), greenMat);
+      mainLeaf.position.set(0.8 * scale, 0.28 * scale, 0);
+      mainLeaf.rotation.z = -1.15;
+      mainLeaf.rotation.x = 0.22;
+      branch.add(mainLeaf);
+
+      // Two smaller side leaflets
+      const sideGeo = createLeafGeometry(0.75 * scale, 1.25 * scale, 0.28 * scale, 0.06);
+      const leftLeaf = new THREE.Mesh(sideGeo, greenMat);
+      leftLeaf.position.set(0.55 * scale, 0.2 * scale, 0.18 * scale);
+      leftLeaf.rotation.set(0.85, 0.25, -0.95);
+      branch.add(leftLeaf);
+
+      const rightLeaf = new THREE.Mesh(sideGeo, greenMat);
+      rightLeaf.position.set(0.55 * scale, 0.2 * scale, -0.18 * scale);
+      rightLeaf.rotation.set(-0.85, -0.25, -0.95);
+      branch.add(rightLeaf);
+
+      flowerGroup.add(branch);
+    }
+
+    addLeafBranch(-2.2, 0.2, 1.0);
+    addLeafBranch(-3.3, Math.PI + 0.5, 1.15);
+    addLeafBranch(-4.3, -1.2, 0.9);
+
+    // Floating REAL text phrases ("I love you" in multiple languages) flying in
+    function createTextSprite(text, color) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.font = '700 28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      ctx.shadowColor = 'rgba(255, 80, 145, 0.85)';
+      ctx.shadowBlur = 10;
+      ctx.fillText(text, 128, 32);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(1.5, 0.38, 1);
+      return sprite;
+    }
+
+    const floatingPhrases = [];
+    const spriteCount = 110;
+    const spriteColors = ['#ffd6e6', '#ff85b3', '#ffffff', '#ff5c96', '#b8ffd0'];
+
+    for (let i = 0; i < spriteCount; i++) {
+      const phrase = PHRASES[i % PHRASES.length][1];
+      const color = spriteColors[i % spriteColors.length];
+      const sprite = createTextSprite(phrase, color);
+
+      const spread = 13 + Math.random() * 5;
+      const startPos = new THREE.Vector3(
+        (Math.random() - 0.5) * spread,
+        (Math.random() - 0.5) * spread * 0.8 + 1.0,
+        (Math.random() - 0.5) * spread
+      );
+
+      const r = Math.random() * 2.0;
+      const theta = Math.random() * Math.PI * 2;
+      const targetPos = new THREE.Vector3(
+        Math.cos(theta) * r,
+        0.5 + Math.random() * 1.4,
+        Math.sin(theta) * r
+      );
+
+      sprite.position.copy(startPos);
+      scene.add(sprite);
+      floatingPhrases.push({
+        sprite,
+        startPos,
+        targetPos,
+        delay: Math.random() * 0.25,
+        speedOffset: 0.75 + Math.random() * 0.5
+      });
+    }
+
+    // Animation loop — slow 30-second assembly & bloom
     const clock = new THREE.Clock();
     const countEl = document.getElementById('count');
     const langsEl = document.getElementById('langs');
@@ -312,28 +434,34 @@
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      const assemble = Math.min(t / 25.0, 1);
+      // 0s -> 24s: floating "I love you" sentences converge & counter ticks up
+      const assemble = Math.min(t / 24.0, 1);
       const easedAssemble = 1 - Math.pow(1 - assemble, 2.2);
 
       countEl.textContent = Math.floor(easedAssemble * TARGET_COUNT).toLocaleString();
       langsEl.textContent = `${Math.floor(easedAssemble * PHRASES.length)} languages`;
 
-      const pos = pGeo.attributes.position.array;
-      for (let i = 0; i < particleCount * 3; i++) {
-        pos[i] = pStart[i] + (pTarget[i] - pStart[i]) * easedAssemble;
-      }
-      pGeo.attributes.position.needsUpdate = true;
-      pMat.opacity = Math.max(0, 0.9 - Math.max(0, t - 20.0) * 0.2);
+      floatingPhrases.forEach(item => {
+        const localP = Math.min(Math.max((assemble - item.delay) / (1 - item.delay), 0), 1);
+        const eased = 1 - Math.pow(1 - localP, 2.6);
+        item.sprite.position.lerpVectors(item.startPos, item.targetPos, eased);
 
-      const bloom = Math.min(Math.max((t - 6.0) / 24.0, 0), 1);
-      const easedBloom = 1 - Math.pow(1 - bloom, 2.2);
+        // Gently shrink & fade out as they merge into the rose petals
+        const s = 1 - eased * 0.55;
+        item.sprite.scale.set(1.5 * s, 0.38 * s, 1);
+        item.sprite.material.opacity = Math.max(0, 1 - Math.pow(localP, 2.2));
+      });
 
+      // 5s -> 30s: rose petals slowly unfurl from tight bud into full bloom
+      const bloom = Math.min(Math.max((t - 5.0) / 25.0, 0), 1);
       petals.forEach(p => {
-        const breathe = Math.sin(t * 0.9 + p.phase) * 0.025;
+        const localBloom = Math.min(Math.max((bloom - p.delay * 0.35) / (1 - p.delay * 0.35), 0), 1);
+        const easedBloom = 1 - Math.pow(1 - localBloom, 2.2);
+        const breathe = Math.sin(t * 0.8 + p.phase) * 0.02;
         p.mesh.rotation.x = p.startX + (p.openX - p.startX) * easedBloom + breathe;
       });
 
-      flowerGroup.rotation.y = t * 0.08;
+      flowerGroup.rotation.y = t * 0.09;
       controls.update();
       renderer.render(scene, camera);
     }
